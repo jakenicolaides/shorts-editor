@@ -4,7 +4,10 @@ finished edit goes back to S3.
 The event names a take and what the recorder knew about it:
 
   {"take": "abc123", "game": "twixtle", "date": "2026-11-19", "track": "daily",
-   "offset_ms": 5, "title": "2026-11-19 over-wedding daily"}
+   "offset_ms": 5, "title": "2026-11-19 over-wedding daily", "house": false}
+
+"house" is true for one of the team's own takes, whose opening is cut closer
+(cutlist.HOUSE_OPENING_GAP); left out, it is a presenter's.
 
 It reads   s3://<bucket>/takes/<take>/game.<ext>  and  cam.<ext>
 and writes s3://<bucket>/takes/<take>/edit/out.mp4  plus the job's small files
@@ -259,7 +262,7 @@ def _edit(event):
 
     from . import worker
     res = worker.run(found["game"], found["cam"], game, event.get("date"), event.get("track") or "daily",
-                     float(event.get("offset_ms") or 0), event.get("title"))
+                     float(event.get("offset_ms") or 0), event.get("title"), house=event.get("house") is True)
 
     t1 = time.time()
     job_dir = Path(res["dir"])

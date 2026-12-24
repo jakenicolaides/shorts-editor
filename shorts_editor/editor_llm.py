@@ -19,7 +19,7 @@ class Range(BaseModel):
 
 
 class Change(BaseModel):
-    name: Literal["max_gap", "air", "start_air", "end_air", "post_solve_window", "protect_before",
+    name: Literal["max_gap", "opening_gap", "air", "start_air", "end_air", "post_solve_window", "protect_before",
                   "min_duration", "remove_fillers", "speed", "start_override", "end_override", "solve_override"]
     value: float = Field(description="New value. remove_fillers: 1 or 0. start/end/solve_override: source seconds.")
 
@@ -39,6 +39,7 @@ You can only change the parameters and ranges in the output schema. All times ar
 How the automatic cut works, so you know which knob does what:
 - The video starts on the first real word (start_air is near zero and the onset is snapped to the audio).
 - Any stretch longer than max_gap seconds with no real word (silence, or only fillers like um/err) is removed, leaving `air` seconds either side. Stretches shorter than max_gap are kept whole.
+- opening_gap, when it is not null, is a shorter max_gap for silences that begin in the first 30 seconds of the video (it is set on the team's own videos). To let a pause in the opening back in, raise it or use a keep range.
 - The video ends right after the last word said within post_solve_window seconds of the solve chime, plus end_air. The protect_before seconds before the solve are never cut, so the solve keeps its natural pacing.
 - A video with no solve (Spelling Garden is practice, not a puzzle, so it never has one; otherwise the chime was not found) ends right after the last word said, plus end_air; post_solve_window and protect_before do nothing there.
 - speed is a uniform playback speed-up applied to the whole video.
@@ -148,7 +149,7 @@ Reviewer's note:
 # an endless loop (render._atempo_chain) until Lambda's 15 minutes ran out. Anything outside a
 # bound is pulled to it; anything that is not a finite number is ignored.
 BOUNDS = {
-    "max_gap": (0.3, 30.0), "air": (0.0, 3.0), "start_air": (0.0, 5.0), "end_air": (0.0, 5.0),
+    "max_gap": (0.3, 30.0), "opening_gap": (0.3, 30.0), "air": (0.0, 3.0), "start_air": (0.0, 5.0), "end_air": (0.0, 5.0),
     "post_solve_window": (0.0, 60.0), "protect_before": (0.0, 120.0), "min_duration": (0.0, 178.0),
     "speed": (0.5, 2.0),
     "start_override": (0.0, 7200.0), "end_override": (0.0, 7200.0), "solve_override": (0.0, 7200.0),

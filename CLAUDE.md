@@ -162,6 +162,13 @@ in, a finished job folder out, no page.
   back under `takes/<id>/edit/`. **Not done**: nothing calls the function yet, nothing
   expires `takes/`, a note has no way in, and the name wants a title passed in (no key for
   the model or the posting app is on the function).
+- **The team's own takes are cut closer in the opening** (Jake, 2026-12-24;
+  `cutlist.HOUSE_OPENING_GAP`, `opening_gap`): a silence over 2 seconds that begins in the
+  first 30 of the FINISHED video goes, where the rule everywhere else is 5. A long silence
+  there went with fewer views on their videos (6 of 46 doubled their usual on TikTok against
+  15 of 42 without one) and made no difference on presenters', so theirs are untouched. The
+  posting app sends `house: true` with a take (`edit_start` in its `lib/record.php`). It is a
+  setting of its own so the 1:30 floor, which loosens `max_gap`, cannot put the silence back.
 - **Rebuild and ship with `bin/build-lambda.sh`, never a bare `docker build`.** This Mac
   is ARM and its Docker (legacy builder, no buildx) IGNORES `--platform` and
   `FROM --platform=`: twice it built an ARM image for the Intel function and reported

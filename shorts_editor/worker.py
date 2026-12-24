@@ -6,7 +6,7 @@ everything a later note needs (the transcript, the cut, the settings). It is the
 same Job the Mac editor runs, started from a command instead of the page.
 
   python -m shorts_editor.worker <game track> <webcam track> --game twixtle
-         [--date 2026-11-19] [--track daily] [--offset-ms 5] [--title "..."]
+         [--date 2026-11-19] [--track daily] [--offset-ms 5] [--title "..."] [--house]
 
 The game track may be a LOG of the game's screen instead of a film of it (.json,
 gzipped or not: the recorder's ?game=log, on trial from 2026-11-26). It is redrawn
@@ -27,7 +27,8 @@ from . import pipeline
 
 
 def run(game_track: Path, cam_track: Path, game: str, date: str = None, track: str = "daily",
-        offset_ms: float = 0.0, title: str = None, cuts: list = None, seal: str = None, on_story=None) -> dict:
+        offset_ms: float = 0.0, title: str = None, cuts: list = None, seal: str = None, on_story=None,
+        house: bool = False) -> dict:
     replayed = None
     # create_from_tracks MOVES its inputs into the job; the caller keeps its own copies
     with tempfile.TemporaryDirectory() as td:
@@ -41,7 +42,7 @@ def run(game_track: Path, cam_track: Path, game: str, date: str = None, track: s
         c = Path(shutil.copy2(cam_track, Path(td) / ("cam" + cam_track.suffix.lower())))
         puzzle = {"date": date, "track": track} if date else {}
         job = pipeline.Job.create_from_tracks(g, c, game, puzzle, offset_ms, title,
-                                              solve_at=(replayed or {}).get("solved_at"))
+                                              solve_at=(replayed or {}).get("solved_at"), house=house)
     # A PLAYER'S OWN TAKE (REPLAY_PROFILE=player) is kept WHOLE (Jake, 2026-11-27: their video should be
     # what they recorded, pauses and all), less only `cuts`, the frozen gaps where the game was reloaded
     # (camjoin.py). No speech model and no AI, so it is quick too (pipeline.py, _quick).
@@ -89,7 +90,7 @@ def main(argv):
         sys.exit(__doc__)
     opt = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
     res = run(Path(argv[0]), Path(argv[1]), opt("--game"), opt("--date"), opt("--track", "daily"),
-              float(opt("--offset-ms", 0) or 0), opt("--title"))
+              float(opt("--offset-ms", 0) or 0), opt("--title"), house="--house" in argv)
     print(json.dumps(res))
     sys.exit(0 if res["stage"] == "review" else 1)
 

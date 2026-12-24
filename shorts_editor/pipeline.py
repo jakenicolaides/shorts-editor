@@ -137,10 +137,11 @@ class Job:
 
     @classmethod
     def create_from_tracks(cls, game_src: Path, cam_src: Path, game: str, puzzle: dict = None,
-                           offset_ms: float = 0.0, title: str = None, solve_at: float = None) -> "Job":
+                           offset_ms: float = 0.0, title: str = None, solve_at: float = None, house: bool = False) -> "Job":
         """A take from the recorder: the game and the webcam as two files (compose.py
         joins them when the job runs). The recorder opened a particular puzzle, so the
         game is known and is not guessed from the sound. `puzzle` is {date, track}.
+        `house`: one of the team's own, whose opening is cut closer (cutlist.HOUSE_OPENING_GAP).
         A title is only passed by something that knows the puzzle's words; with none,
         the name is read off the clip and checked against the schedule as usual."""
         base = datetime.now().strftime("%Y-%m-%d-%H%M%S")
@@ -160,7 +161,7 @@ class Job:
         })
         if (title or "").strip():   # named by the recorder: nothing to read off the clip
             _write(job.dir / "title.json", {"title": title.strip(), "game": game, "read": None, "match": None, "why": None, "from": "recorder"})
-        _write(job.dir / "params.json", cutlist.Params(speed=1.0).to_dict())
+        _write(job.dir / "params.json", cutlist.Params(speed=1.0, opening_gap=cutlist.HOUSE_OPENING_GAP if house else None).to_dict())
         _write(job.dir / "history.json", [])
         job.set(stage="queued", progress=0, msg=f"queued a recorder take ({game}, {puzzle.get('date') or 'no date'})")
         return job

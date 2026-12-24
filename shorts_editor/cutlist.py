@@ -21,9 +21,18 @@ from dataclasses import dataclass, field, asdict
 from typing import Optional
 
 
+# THE OPENING IS CUT CLOSER ON THE TEAM'S OWN VIDEOS (Jake, 2026-12-24). A silence of over 2
+# seconds in the first 30 went with fewer views on them (6 of 46 doubled their usual on TikTok,
+# against 15 of 42 without one; the same way on Instagram) and made no difference on the
+# presenters', so theirs keep the one rule. The posting app says whose take it is.
+OPENING_S = 30.0       # seconds of the FINISHED video: after the cuts and the speed, as a viewer meets it
+HOUSE_OPENING_GAP = 2.0
+
+
 @dataclass
 class Params:
     max_gap: float = 5.0          # seconds of no-content before we cut
+    opening_gap: Optional[float] = None   # a tighter max_gap for the first OPENING_S seconds; None is the same rule throughout
     air: float = 0.5              # seconds left either side of a cut
     start_air: float = 0.05       # seconds before the first word (start right away)
     end_air: float = 0.15         # seconds after the last word (end right away)
@@ -174,11 +183,17 @@ def build(words, duration, solve_at, p: Params):
     # Clip to bounds and group by max_gap.
     content = sorted((max(start, s), min(end, e)) for s, e in content if e > start and s < end)
     groups = []
+    cut = 0.0   # source seconds removed so far, so a silence can be placed in the finished video
     for s, e in content:
-        if groups and s - groups[-1][1] <= p.max_gap:
-            groups[-1][1] = max(groups[-1][1], e)
-        else:
-            groups.append([s, e])
+        if groups:
+            at, limit = groups[-1][1], p.max_gap
+            if p.opening_gap is not None and (at - start - cut) / max(p.speed, 0.01) < OPENING_S:
+                limit = min(limit, p.opening_gap)
+            if s - at <= limit:
+                groups[-1][1] = max(at, e)
+                continue
+            cut += max(0.0, s - at - 2 * p.air)
+        groups.append([s, e])
 
     keep = []
     for i, (s, e) in enumerate(groups):
@@ -273,4 +288,19 @@ if __name__ == "__main__":
     # a short take still loosens, and never speeds up
     res, p, steps = build_to_fit(talk([(0, 30), (37, 67)]), 100.0, None, Params())
     assert steps[0] == "max_gap=7.0" and p.speed == 1.0 and "under_min_duration" in res["flags"], (steps, res)
+    # the opening rule: 3s silences at 10s and 50s. Off, both stay; on, only the first goes, and
+    # the floor's loosening (this take is short) does not put it back
+    w = talk([(0, 10), (13, 50), (53, 80)])
+    assert len(build(w, 90.0, None, Params())["keep"]) == 1
+    res = build(w, 90.0, None, Params(opening_gap=2.0))
+    assert [k[1] for k in res["keep"]][:1] == [10.4] and len(res["keep"]) == 2, res["keep"]
+    res, p, steps = build_to_fit(w, 90.0, None, Params(opening_gap=2.0))
+    assert p.max_gap == 15.0 and len(res["keep"]) == 2, (steps, res["keep"])
+    # its 30 seconds are the finished video's: from where that starts, and after its speed
+    assert len(build(w, 90.0, None, Params(opening_gap=2.0, start_override=25.0))["keep"]) == 2
+    assert len(build(w, 90.0, None, Params(opening_gap=2.0, speed=1.7))["keep"]) == 3
+    # a range a note keeps is still kept
+    assert len(build(w, 90.0, None, Params(opening_gap=2.0, keep_ranges=[[9.0, 14.0]]))["keep"]) == 1
+    # a solve inside the opening keeps its own pacing
+    assert len(build(talk([(0, 10), (13, 20)]), 21.0, 20.0, Params(opening_gap=2.0))["keep"]) == 1
     print("cutlist ok")
